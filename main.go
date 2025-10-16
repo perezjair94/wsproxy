@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"encoding/base64"
 	"fmt"
 	"io"
 	"log"
@@ -9,8 +10,6 @@ import (
 	"net/http"
 	"regexp"
 	"time"
-
-	"encoding/base64"
 
 	"github.com/caarlos0/env/v6"
 	"github.com/gorilla/websocket"
@@ -35,9 +34,9 @@ var (
 )
 
 type Config struct {
-	ListenPort     string `env:"LISTEN_PORT" envDefault:":80"`
+	ListenPort     string `env:"LISTEN_PORT" envDefault:":8080"`
 	PrometheusBind string `env:"PROMETHEUS_BIND" envDefault:":2112"`
-	AllowAddrRegex string `env:"ALLOW_ADDR_REGEX" envDefault:"^[a-zA-Z\\-0-9\\.]*\\.neon\\.tech\\:5432$"`
+	AllowAddrRegex string `env:"ALLOW_ADDR_REGEX" envDefault:"^(postgres16|postgres):5432$"`
 	AppendPort     string `env:"APPEND_PORT" envDefault:""`
 	UseHostHeader  bool   `env:"USE_HOST_HEADER" envDefault:"false"`
 	LogTraffic     bool   `env:"LOG_TRAFFIC" envDefault:"false"`

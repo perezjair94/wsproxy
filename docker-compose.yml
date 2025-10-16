@@ -1,0 +1,60 @@
+networks:
+  gimnasio-network:
+    name: gimnasio-network
+    driver: bridge
+
+services:
+  # WebSocket Proxy
+  wsproxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: gimnasio-wsproxy
+    ports:
+      - "8080:8080"
+      - "2112:2112"
+    environment:
+      LISTEN_PORT: ":8080"
+      PROMETHEUS_BIND: ":2112"
+      LOG_CONN_INFO: "true"
+      LOG_TRAFFIC: "false"
+      # IMPORTANT: Allow connections to postgres container by name
+      # Adjust this regex based on your actual PostgreSQL host
+      ALLOW_ADDR_REGEX: "^(postgres16|postgres):5432$$"
+    restart: unless-stopped
+    networks:
+      - gimnasio-network
+    external_links:
+      - postgres16:postgres
+
+  # Next.js Dashboard (Development mode with hot-reload)
+  gimnasio-dashboard:
+    image: node:20-alpine
+    container_name: gimnasio-dashboard
+    working_dir: /app
+    command: sh -c "npm install && npm run dev"
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: "development"
+      USE_LOCAL_DB: "true"
+      NEON_PROXY: "true"
+      WSPROXY_HOST: "gimnasio-wsproxy"
+      POSTGRES_HOST: "postgres16"
+      POSTGRES_DB: "gimnfit-stagging"
+      POSTGRES_USER: "postgres"
+    restart: unless-stopped
+    networks:
+      - gimnasio-network
+    external_links:
+      - postgres16:postgres
+    volumes:
+      # Mount source code for hot-reload
+      - ../gimnasio-dashboard:/app
+      # Use named volumes for node_modules to avoid conflicts
+      - gimnasio_node_modules:/app/node_modules
+      - gimnasio_next:/app/.next
+
+volumes:
+  gimnasio_node_modules:
+  gimnasio_next:
